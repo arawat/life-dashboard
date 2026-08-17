@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg:       #F7F6F3;
+  --surface:  #FFFFFF;
+  --raised:   #FAFAF9;
+  --border:   #E8E6E1;
+  --border2:  #D6D3CC;
+  --divider:  #F0EDE8;
+  --t1: #141413;
+  --t2: #5A5751;
+  --t3: #9C9893;
+
+  --r-fin:  #1A9E6E;
+  --r-med:  #8B5CF6;
+  --r-chr:  #C9820A;
+  --r-grw:  #2563EB;
+  --r-misc: #8A8680;
+
+  --p-high-dot: #D94040; --p-high-bg: #FDF2F2; --p-high-tx: #B43030;
+  --p-med-dot:  #C08A14; --p-med-bg:  #FDF8EE; --p-med-tx:  #976A0E;
+  --p-low-dot:  #B0ACA5; --p-low-bg:  #F5F4F2; --p-low-tx:  #7D7971;
+
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  color: var(--t1);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Header ─────────────────────────────────────────── */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.875rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  gap: 0.75rem;
+}
+.brand { display: flex; align-items: center; gap: 0.625rem; }
+.brand-mark {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: var(--t1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; flex-shrink: 0;
+}
+.brand-text { font-size: 0.875rem; font-weight: 600; letter-spacing: -0.01em; }
+.brand-sub  { font-size: 0.72rem; color: var(--t3); margin-top: 1px; }
+.header-right { display: flex; align-items: center; gap: 0.5rem; }
+.hstat {
+  font-size: 0.72rem; font-weight: 500;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  color: var(--t2); background: var(--raised);
+  display: flex; align-items: center; gap: 5px;
+}
+.hstat-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.hstat-urgent { border-color: #F0CECE; background: #FDF5F5; color: var(--p-high-tx); }
+.hstat-urgent .hstat-dot { background: var(--p-high-dot); }
+
+/* Global add button */
+.add-global {
+  display: flex; align-items: center; gap: 6px;
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--t1);
+  background: var(--t1);
+  color: #FAFAF9;
+  font-size: 0.78rem; font-weight: 500;
+  cursor: pointer; font-family: inherit;
+  transition: background 0.12s;
+  flex-shrink: 0;
+}
+.add-global:hover { background: #2C2B29; }
+.add-global-icon { font-size: 1rem; line-height: 1; }
+
+/* ─── Grid ────────────────────────────────────────────── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.875rem;
+  padding: 1.125rem 1.25rem 0;
+}
+.misc-row {
+  padding: 0 1.25rem 1.25rem;
+  margin-top: 0.875rem;
+}
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+
+/* ─── Role Column ─────────────────────────────────────── */
+.col {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.col.misc-col {
+  border-style: dashed;
+  border-color: var(--border2);
+  background: var(--raised);
+}
+.col-head {
+  padding: 0.75rem 0.875rem 0.625rem;
+  display: flex; align-items: center; gap: 0.5rem;
+  border-bottom: 1px solid var(--divider);
+}
+.misc-col .col-head { border-bottom-style: dashed; }
+.col-accent { width: 3px; height: 16px; border-radius: 999px; flex-shrink: 0; }
+.col-label { flex: 1; font-size: 0.78rem; font-weight: 600; letter-spacing: -0.005em; }
+.col-count {
+  font-size: 0.68rem; font-weight: 600;
+  color: var(--t3); background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 999px; padding: 0.15rem 0.45rem;
+  min-width: 20px; text-align: center;
+}
+
+/* ─── Cards ───────────────────────────────────────────── */
+.cards { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.375rem; min-height: 52px; }
+.card {
+  display: flex; align-items: flex-start; gap: 0.625rem;
+  padding: 0.625rem 0.625rem 0.625rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  background: var(--surface);
+  transition: border-color 0.15s, opacity 0.28s, transform 0.28s;
+}
+.col.misc-col .card { background: var(--raised); }
+.card:hover { border-color: var(--border2); }
+.card.exiting { opacity: 0; transform: translateX(4px) scale(0.98); }
+.card.priority-high   { border-left-color: var(--p-high-dot); }
+.card.priority-medium { border-left-color: var(--p-med-dot); }
+.card.priority-low    { border-left-color: var(--p-low-dot); }
+.card-body { flex: 1; min-width: 0; }
+.card-title { font-size: 0.8rem; font-weight: 500; color: var(--t1); line-height: 1.45; margin-bottom: 0.3rem; letter-spacing: -0.005em; }
+.card-foot  { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.pill {
+  font-size: 0.625rem; font-weight: 700;
+  letter-spacing: 0.03em; text-transform: uppercase;
+  padding: 0.15rem 0.45rem; border-radius: 4px;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.pill-dot { width: 4px; height: 4px; border-radius: 50%; }
+.due-pill { font-size: 0.68rem; font-weight: 500; padding: 0.15rem 0.45rem; border-radius: 4px; color: var(--t2); background: var(--raised); border: 1px solid var(--border); }
+.due-pill.overdue { background: var(--p-high-bg); color: var(--p-high-tx); border-color: #F0CECE; font-weight: 600; }
+.card { position: relative; }
+.card-actions {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  flex-shrink: 0; margin-top: 1px;
+}
+.done-btn {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px solid var(--border2); background: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; color: transparent; transition: all 0.14s;
+}
+.done-btn:hover { border-color: #2D9A5D; background: #F0FAF5; color: #2D9A5D; }
+.edit-btn {
+  width: 20px; height: 20px; border-radius: 5px;
+  border: 1px solid transparent; background: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; color: var(--t3); transition: all 0.14s;
+  opacity: 0;
+}
+.card:hover .edit-btn { opacity: 1; }
+.edit-btn:hover { border-color: var(--border2); background: var(--bg); color: var(--t2); }
+.empty { text-align: center; padding: 1.125rem 0.75rem; font-size: 0.75rem; color: var(--t3); }
+.misc-empty { font-style: italic; }
+
+/* ─── Footer hint ─────────────────────────────────────── */
+.footer {
+  padding: 0.625rem 1.25rem 1.125rem;
+  display: flex; align-items: center; justify-content: center;
+  gap: 0.4rem; font-size: 0.71rem; color: var(--t3);
+}
+.footer-chip {
+  font-size: 0.69rem; font-weight: 500; color: var(--t2);
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 5px; padding: 0.2rem 0.5rem;
+  font-family: ui-monospace, 'SFMono-Regular', monospace;
+}
+
+/* ─── Modal ───────────────────────────────────────────── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(10,10,8,0.38); z-index: 200;
+  align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border-radius: 18px; padding: 1.5rem;
+  width: 92%; max-width: 380px;
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.14), 0 4px 16px rgba(0,0,0,0.06);
+  animation: pop 0.16s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.94) translateY(6px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0); }
+}
+.modal-header { margin-bottom: 1.125rem; }
+.modal-title  { font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.015em; }
+.modal-sub    { font-size: 0.75rem; color: var(--t3); margin-top: 3px; }
+
+.field { margin-bottom: 0.875rem; }
+.field-label {
+  display: block; font-size: 0.72rem; font-weight: 600;
+  color: var(--t2); text-transform: uppercase;
+  letter-spacing: 0.04em; margin-bottom: 0.375rem;
+}
+.field input[type="text"], .field input[type="date"] {
+  width: 100%; padding: 0.5625rem 0.75rem;
+  border: 1px solid var(--border2); border-radius: var(--radius-md);
+  font-size: 0.875rem; color: var(--t1); background: var(--surface);
+  outline: none; font-family: inherit;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.field input:focus { border-color: var(--t2); box-shadow: 0 0 0 3px rgba(20,20,19,0.07); }
+
+.p-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+.p-opt input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+.p-opt label {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 0.45rem 0.25rem;
+  border: 1px solid var(--border2); border-radius: var(--radius-sm);
+  font-size: 0.75rem; font-weight: 500; color: var(--t2);
+  cursor: pointer; transition: all 0.12s; user-select: none;
+}
+.p-opt label .dot { width: 7px; height: 7px; border-radius: 50%; }
+.p-opt input:checked + label { font-weight: 600; color: var(--t1); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.p-opt.high   input:checked + label { background: var(--p-high-bg); border-color: #F0CECE; color: var(--p-high-tx); }
+.p-opt.med    input:checked + label { background: var(--p-med-bg);  border-color: #EDD99A; color: var(--p-med-tx); }
+.p-opt.low    input:checked + label { background: var(--p-low-bg);  border-color: var(--border2); color: var(--p-low-tx); }
+
+/* Classifying state */
+.classify-status {
+  display: none;
+  align-items: center; gap: 8px;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--raised); border: 1px solid var(--border);
+  font-size: 0.8rem; color: var(--t2);
+  margin-bottom: 0.75rem;
+}
+.classify-status.visible { display: flex; }
+.classify-status.done    { background: #F0FAF5; border-color: #A7F3D0; color: #065F46; }
+.classify-status.error   { background: var(--p-low-bg); color: var(--p-low-tx); }
+.spinner {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--border2);
+  border-top-color: var(--t2);
+  animation: spin 0.7s linear infinite; flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.role-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.72rem; font-weight: 600;
+  padding: 0.15rem 0.45rem; border-radius: 999px;
+  margin-left: 4px;
+}
+
+.modal-footer {
+  display: flex; gap: 0.5rem; justify-content: flex-end;
+  margin-top: 1.125rem; padding-top: 1rem;
+  border-top: 1px solid var(--divider);
+}
+.mbtn {
+  padding: 0.5rem 1rem; border-radius: var(--radius-md);
+  font-size: 0.8125rem; font-weight: 500;
+  cursor: pointer; font-family: inherit; transition: all 0.12s;
+}
+.mbtn-ghost  { border: 1px solid var(--border2); background: none; color: var(--t2); }
+.mbtn-ghost:hover { background: var(--bg); }
+.mbtn-primary { background: var(--t1); color: #FAFAF9; border: 1px solid var(--t1); }
+.mbtn-primary:hover { background: #2C2B29; }
+.mbtn-primary:disabled { background: var(--border2); border-color: var(--border2); cursor: default; }
+.mbtn-danger { background: none; border: 1px solid #F0CECE; color: var(--p-high-tx); margin-right: auto; }
+.mbtn-danger:hover { background: var(--p-high-bg); }
+
+/* ─── Role picker (for edit modal) ───────────────────── */
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.375rem;
+}
+/* 5-option pickers: last 2 items fill remaining row */
+.role-grid .role-opt:nth-child(4),
+.role-grid .role-opt:nth-child(5) {
+  /* naturally wraps into second row — no special treatment needed */
+}
+.role-opt input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+.role-opt label {
+  display: flex; align-items: center; gap: 5px;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border2); border-radius: var(--radius-sm);
+  font-size: 0.72rem; font-weight: 500; color: var(--t2);
+  cursor: pointer; transition: all 0.12s; user-select: none; line-height: 1.3;
+}
+.role-opt label .role-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.role-opt input:checked + label {
+  font-weight: 600; color: var(--t1);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+/* ─── Correction badge & sync button ─────────────────── */
+.corr-badge {
+  font-size: 0.69rem; font-weight: 600;
+  padding: 0.22rem 0.6rem; border-radius: 999px;
+  background: #EEF2FF; border: 1px solid #C7D2FE; color: #3730A3;
+  cursor: pointer; white-space: nowrap; font-family: inherit;
+  transition: background 0.12s;
+}
+.corr-badge:hover { background: #E0E7FF; }
+.sync-btn {
+  font-size: 0.71rem; font-weight: 500; color: var(--t2);
+  background: none; border: 1px solid var(--border2);
+  border-radius: 5px; padding: 0.22rem 0.6rem;
+  cursor: pointer; font-family: inherit; transition: all 0.12s;
+}
+.sync-btn:hover { background: var(--surface); color: var(--t1); border-color: var(--t2); }
+
+/* ─── Toast ───────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 1.75rem; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--t1); color: #FAFAF9;
+  padding: 0.5rem 1.125rem; border-radius: var(--radius-md);
+  font-size: 0.8rem; font-weight: 500;
+  opacity: 0; transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none; z-index: 999; white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Ankur's Life Dashboard — action items by role</h2>
+
+<!-- ── Header ──────────────────────────────────────── -->
+<header class="header">
+  <div class="brand">
+    <div class="brand-mark"><span style="font-size:0.8rem">⚡</span></div>
+    <div>
+      <div class="brand-text">Life Dashboard</div>
+      <div class="brand-sub">Ankur</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="hstat hstat-urgent">
+      <span class="hstat-dot"></span>
+      <span id="high-count">0</span> urgent
+    </div>
+    <div class="hstat"><span id="total-count">0</span> active</div>
+    <button class="corr-badge" id="corr-badge" style="display:none" onclick="syncCorrections()" title="Copy corrections to clipboard — paste in chat to teach Claude">📚 <span id="corr-count">0</span> corrections</button>
+    <button class="add-global" id="btn-open-modal">
+      <span class="add-global-icon">+</span> Add task
+    </button>
+  </div>
+</header>
+
+<!-- ── Row 1 + Row 2: 2×2 Grid ───────────────────── -->
+<div class="grid">
+  <div class="col">
+    <div class="col-head">
+      <div class="col-accent" style="background:var(--r-fin)"></div>
+      <span class="col-label">Field Tasks</span>
+      <span class="col-count" id="count-fin">0</span>
+    </div>
+    <div class="cards" id="cards-fin"></div>
+  </div>
+  <div class="col">
+    <div class="col-head">
+      <div class="col-accent" style="background:var(--r-chr)"></div>
+      <span class="col-label">Daily Chores</span>
+      <span class="col-count" id="count-chr">0</span>
+    </div>
+    <div class="cards" id="cards-chr"></div>
+  </div>
+  <div class="col">
+    <div class="col-head">
+      <div class="col-accent" style="background:var(--r-grw)"></div>
+      <span class="col-label">Growth Planning</span>
+      <span class="col-count" id="count-grw">0</span>
+    </div>
+    <div class="cards" id="cards-grw"></div>
+  </div>
+  <div class="col misc-col">
+    <div class="col-head">
+      <div class="col-accent" style="background:var(--r-misc)"></div>
+      <span class="col-label" style="color:var(--t2)">Miscellaneous</span>
+      <span class="col-count" id="count-misc">0</span>
+    </div>
+    <div class="cards" id="cards-misc"></div>
+  </div>
+</div>
+
+<!-- ── Row 3: Meditation Instructor (full width) ─── -->
+<div class="misc-row">
+  <div class="col">
+    <div class="col-head">
+      <div class="col-accent" style="background:var(--r-med)"></div>
+      <span class="col-label">Meditation Instructor</span>
+      <span class="col-count" id="count-med">0</span>
+    </div>
+    <div class="cards" id="cards-med"></div>
+  </div>
+</div>
+
+<!-- ── Footer ─────────────────────────────────────── -->
+<div class="footer">
+  Tell Claude in chat:
+  <span class="footer-chip">Add [task] — [priority]</span>
+  &nbsp;·&nbsp;
+  <button class="sync-btn" id="btn-sync" onclick="syncCorrections()" title="Copy role corrections to clipboard, then paste in chat">Sync corrections with Claude</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ── Edit Modal ─────────────────────────────────────── -->
+<div class="overlay" id="edit-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-header">
+      <div class="modal-title" id="edit-modal-title">Edit task</div>
+      <div class="modal-sub">Change the role to move it to a different column.</div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="edit-text">Task</label>
+      <input type="text" id="edit-text" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="field-label">Move to role</label>
+      <div class="role-grid">
+        <div class="role-opt"><input type="radio" name="edit-role" id="er-fin"  value="fin"> <label for="er-fin"> <span class="role-dot" style="background:#1A9E6E"></span>Field Tasks</label></div>
+        <div class="role-opt"><input type="radio" name="edit-role" id="er-med"  value="med"> <label for="er-med"> <span class="role-dot" style="background:#8B5CF6"></span>Meditation</label></div>
+        <div class="role-opt"><input type="radio" name="edit-role" id="er-chr"  value="chr"> <label for="er-chr"> <span class="role-dot" style="background:#C9820A"></span>Daily Chores</label></div>
+        <div class="role-opt"><input type="radio" name="edit-role" id="er-grw"  value="grw"> <label for="er-grw"> <span class="role-dot" style="background:#2563EB"></span>Growth</label></div>
+        <div class="role-opt"><input type="radio" name="edit-role" id="er-misc" value="misc"><label for="er-misc"><span class="role-dot" style="background:#8A8680"></span>Misc</label></div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">Priority</label>
+      <div class="p-grid">
+        <div class="p-opt high"><input type="radio" name="edit-prio" id="ep-h" value="high">  <label for="ep-h"><span class="dot" style="background:var(--p-high-dot)"></span>High</label></div>
+        <div class="p-opt med"> <input type="radio" name="edit-prio" id="ep-m" value="medium"><label for="ep-m"><span class="dot" style="background:var(--p-med-dot)"></span>Medium</label></div>
+        <div class="p-opt low"> <input type="radio" name="edit-prio" id="ep-l" value="low">   <label for="ep-l"><span class="dot" style="background:var(--p-low-dot)"></span>Low</label></div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="edit-due">Due date</label>
+      <input type="date" id="edit-due">
+    </div>
+    <div class="modal-footer">
+      <button class="mbtn mbtn-danger"  id="edit-delete">Delete</button>
+      <button class="mbtn mbtn-ghost"   id="edit-cancel">Cancel</button>
+      <button class="mbtn mbtn-primary" id="edit-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add Modal ──────────────────────────────────────── -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">New task</div>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="item-text">What needs to be done?</label>
+      <input type="text" id="item-text" placeholder="Describe the task…" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label class="field-label">Role</label>
+      <div class="role-grid">
+        <div class="role-opt"><input type="radio" name="add-role" id="ar-fin"  value="fin"> <label for="ar-fin"> <span class="role-dot" style="background:#1A9E6E"></span>Field Tasks</label></div>
+        <div class="role-opt"><input type="radio" name="add-role" id="ar-med"  value="med"> <label for="ar-med"> <span class="role-dot" style="background:#8B5CF6"></span>Meditation</label></div>
+        <div class="role-opt"><input type="radio" name="add-role" id="ar-chr"  value="chr"> <label for="ar-chr"> <span class="role-dot" style="background:#C9820A"></span>Daily Chores</label></div>
+        <div class="role-opt"><input type="radio" name="add-role" id="ar-grw"  value="grw"> <label for="ar-grw"> <span class="role-dot" style="background:#2563EB"></span>Growth</label></div>
+        <div class="role-opt"><input type="radio" name="add-role" id="ar-misc" value="misc"><label for="ar-misc"><span class="role-dot" style="background:#8A8680"></span>Misc</label></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Priority</label>
+      <div class="p-grid">
+        <div class="p-opt high">
+          <input type="radio" name="prio" id="p-h" value="high">
+          <label for="p-h"><span class="dot" style="background:var(--p-high-dot)"></span>High</label>
+        </div>
+        <div class="p-opt med">
+          <input type="radio" name="prio" id="p-m" value="medium" checked>
+          <label for="p-m"><span class="dot" style="background:var(--p-med-dot)"></span>Medium</label>
+        </div>
+        <div class="p-opt low">
+          <input type="radio" name="prio" id="p-l" value="low">
+          <label for="p-l"><span class="dot" style="background:var(--p-low-dot)"></span>Low</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="item-due">Due date</label>
+      <input type="date" id="item-due">
+    </div>
+
+    <div class="modal-footer">
+      <button class="mbtn mbtn-ghost" id="btn-cancel">Cancel</button>
+      <button class="mbtn mbtn-primary" id="btn-add">Add task</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Script ──────────────────────────────────────── -->
+<script>
+var ITEMS = [
+  { id:'fin1', role:'fin',  title:'Follow up with high-value new prospect',         priority:'high',   dueDate:'2026-05-28' },
+  { id:'fin2', role:'fin',  title:'Prepare monthly client review reports',          priority:'high',   dueDate:'2026-05-31' },
+  { id:'fin3', role:'fin',  title:'Review portfolio rebalancing opportunities',     priority:'medium', dueDate:'2026-06-05' },
+  { id:'fin4', role:'fin',  title:'Complete CE credits — module 3',                 priority:'low',    dueDate:null },
+  { id:'fin5', role:'fin',  title:'Call Sindhuri — schedule FNA appointment',       priority:'high',   dueDate:'2026-06-24' },
+  { id:'fin6', role:'fin',  title:'Build prospect list',                            priority:'high',   dueDate:'2026-06-24' },
+  { id:'fin7', role:'fin',  title:'Term life application — Sapna Mehta',            priority:'high',   dueDate:'2026-06-27' },
+  { id:'fin8', role:'fin',  title:'Talk to Chester — login + index allocation review', priority:'medium', dueDate:'2026-06-27' },
+  { id:'fin9', role:'fin',  title:'Message Raj — does he have any questions?',         priority:'high',   dueDate:'2026-07-01' },
+  { id:'med1', role:'med',  title:'Plan June meditation retreat schedule',          priority:'medium', dueDate:'2026-06-01' },
+  { id:'med2', role:'med',  title:'Update beginner class curriculum',               priority:'medium', dueDate:null },
+  { id:'med3', role:'med',  title:'Order singing bowls for group session',          priority:'low',    dueDate:null },
+  { id:'chr1', role:'chr',  title:'Pay quarterly insurance premium',                priority:'high',   dueDate:'2026-05-31' },
+  { id:'chr2', role:'chr',  title:'Schedule annual car service',                    priority:'medium', dueDate:null },
+  { id:'chr3', role:'chr',  title:'Grocery run — stock up for the week',            priority:'low',    dueDate:null },
+];
+
+var ROLES = {
+  fin:  { label:'Field Tasks',           accent:'#1A9E6E' },
+  med:  { label:'Meditation Instructor', accent:'#8B5CF6' },
+  chr:  { label:'Daily Chores',          accent:'#C9820A' },
+  grw:  { label:'Growth Planning',       accent:'#2563EB' },
+  misc: { label:'Miscellaneous',         accent:'#8A8680' },
+};
+
+var PRIORITY = {
+  high:   { label:'High',   dot:'#D94040', bg:'#FDF2F2', tx:'#B43030' },
+  medium: { label:'Medium', dot:'#C08A14', bg:'#FDF8EE', tx:'#976A0E' },
+  low:    { label:'Low',    dot:'#B0ACA5', bg:'#F5F4F2', tx:'#7D7971' },
+};
+var P_ORDER = { high:0, medium:1, low:2 };
+
+/* ── Storage — keys are PERMANENT, never change them ── */
+var DONE_KEY  = 'ld_done';        // completed item IDs
+var ADDED_KEY = 'ld_user_items';  // user-added tasks
+var CORR_KEY  = 'ld_corrections'; // role corrections (Claude learns from these)
+
+/*
+  LEARNED_CORRECTIONS — Claude maintains this from chat each time you sync.
+  Format: [{ pattern: 'keyword', role: 'fin' }, ...]
+  Updated by Claude via update_artifact after you paste a sync in chat.
+*/
+var LEARNED_CORRECTIONS = [
+  // Claude will populate this as you teach it
+];
+
+function getDone() {
+  try { return JSON.parse(localStorage.getItem(DONE_KEY) || '[]'); } catch(e) { return []; }
+}
+function saveDone(a) {
+  try { localStorage.setItem(DONE_KEY, JSON.stringify(a)); } catch(e) {}
+}
+function getUserItems() {
+  try { return JSON.parse(localStorage.getItem(ADDED_KEY) || '[]'); } catch(e) { return []; }
+}
+function saveUserItems() {
+  var userItems = ITEMS.filter(function(i){ return i.id.indexOf('u') === 0; });
+  try { localStorage.setItem(ADDED_KEY, JSON.stringify(userItems)); } catch(e) {}
+}
+function loadUserItems() {
+  var saved = getUserItems();
+  saved.forEach(function(item) {
+    if (!ITEMS.find(function(i){ return i.id === item.id; })) {
+      ITEMS.push(item);
+    }
+  });
+}
+
+/* ── Corrections (learning log) ── */
+function getCorrections() {
+  try { return JSON.parse(localStorage.getItem(CORR_KEY) || '[]'); } catch(e) { return []; }
+}
+function logCorrection(title, fromRole, toRole) {
+  if (fromRole === toRole) return;
+  var corrs = getCorrections();
+  // Avoid duplicate entries for the same task+correction
+  var exists = corrs.find(function(c){ return c.title === title && c.from === fromRole && c.to === toRole; });
+  if (!exists) {
+    corrs.push({ title: title, from: fromRole, to: toRole, ts: Date.now() });
+    try { localStorage.setItem(CORR_KEY, JSON.stringify(corrs)); } catch(e) {}
+  }
+  renderCorrectionBadge();
+}
+function renderCorrectionBadge() {
+  var n = getCorrections().length;
+  var badge = document.getElementById('corr-badge');
+  var count = document.getElementById('corr-count');
+  if (badge && count) {
+    count.textContent = n;
+    badge.style.display = n > 0 ? '' : 'none';
+  }
+}
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+function syncCorrections() {
+  var corrs = getCorrections();
+  if (!corrs.length) {
+    showToast('No corrections yet — move a task to a different role first.');
+    return;
+  }
+  var lines = corrs.map(function(c){
+    var fl = ROLES[c.from] ? ROLES[c.from].label : c.from;
+    var tl = ROLES[c.to]   ? ROLES[c.to].label   : c.to;
+    return '  • "' + c.title + '": ' + fl + ' → ' + tl;
+  });
+  var msg = 'Role corrections I\'ve made — please learn from these for future task assignments:\n\n'
+    + lines.join('\n')
+    + '\n\nUpdate LEARNED_CORRECTIONS in the artifact and adjust your role assignment logic accordingly.';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg).then(function(){
+      showToast('Copied! Paste this in chat to teach Claude ↗');
+    }).catch(function(){ fallbackCopy(msg); });
+  } else {
+    fallbackCopy(msg);
+  }
+}
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast('Copied! Paste this in chat to teach Claude ↗'); }
+  catch(e) { showToast('Could not copy — open the browser console to see corrections.'); console.log(text); }
+  document.body.removeChild(ta);
+}
+
+/* ── Due date ── */
+function fmtDue(ds) {
+  if (!ds) return null;
+  var d = new Date(ds + 'T12:00:00');
+  var now = new Date(); now.setHours(0,0,0,0);
+  var diff = Math.round((d - now) / 86400000);
+  if (diff < 0)  return { text:'Overdue',   urgent:true };
+  if (diff === 0) return { text:'Today',    urgent:true };
+  if (diff === 1) return { text:'Tomorrow', urgent:false };
+  if (diff <= 6)  return { text:diff+'d',   urgent:false };
+  return { text:d.toLocaleDateString('en-US',{month:'short',day:'numeric'}), urgent:false };
+}
+
+/* ── Render ── */
+function render() {
+  var done   = getDone();
+  var active = ITEMS.filter(function(i){ return done.indexOf(i.id) < 0; });
+  document.getElementById('total-count').textContent = active.length;
+  document.getElementById('high-count').textContent  = active.filter(function(i){ return i.priority==='high'; }).length;
+
+  Object.keys(ROLES).forEach(function(role) {
+    var items = active.filter(function(i){ return i.role===role; });
+    items.sort(function(a,b){
+      var pd = P_ORDER[a.priority] - P_ORDER[b.priority];
+      if (pd) return pd;
+      if (a.dueDate && b.dueDate) return new Date(a.dueDate) - new Date(b.dueDate);
+      return a.dueDate ? -1 : b.dueDate ? 1 : 0;
+    });
+    document.getElementById('count-'+role).textContent = items.length;
+    var box = document.getElementById('cards-'+role);
+    if (!items.length) {
+      var emptyClass = role==='misc' ? 'empty misc-empty' : 'empty';
+      var emptyMsg   = role==='misc' ? 'No uncategorised items' : 'All clear ✓';
+      box.innerHTML = '<div class="'+emptyClass+'">'+emptyMsg+'</div>';
+      return;
+    }
+    box.innerHTML = items.map(function(item) {
+      var p = PRIORITY[item.priority];
+      var due = item.dueDate ? fmtDue(item.dueDate) : null;
+      var duePill = due ? '<span class="due-pill'+(due.urgent?' overdue':'')+'">'+(due.urgent?'⚠ ':'')+due.text+'</span>' : '';
+      return '<div class="card priority-'+item.priority+'" id="c'+item.id+'">'
+        +'<div class="card-body">'
+        +  '<div class="card-title">'+item.title+'</div>'
+        +  '<div class="card-foot">'
+        +    '<span class="pill" style="background:'+p.bg+';color:'+p.tx+'">'
+        +      '<span class="pill-dot" style="background:'+p.dot+'"></span>'+p.label
+        +    '</span>'+duePill
+        +  '</div>'
+        +'</div>'
+        +'<div class="card-actions">'
+        +  '<button class="done-btn" onclick="complete(\''+item.id+'\')" title="Mark complete">✓</button>'
+        +  '<button class="edit-btn" onclick="openEdit(\''+item.id+'\')" title="Edit / move">✎</button>'
+        +'</div>'
+        +'</div>';
+    }).join('');
+  });
+}
+
+function complete(id) {
+  var el = document.getElementById('c'+id);
+  if (!el) return;
+  el.classList.add('exiting');
+  setTimeout(function(){
+    var done = getDone();
+    if (done.indexOf(id) < 0) done.push(id);
+    saveDone(done);   // persisted immediately to localStorage
+    render();
+  }, 260);
+}
+
+/* ── Add-role radio styling (mirrors edit modal) ── */
+function applyRoleStyle(radioName, value) {
+  document.querySelectorAll('input[name="'+radioName+'"] + label').forEach(function(l){
+    l.style.background = ''; l.style.borderColor = ''; l.style.color = '';
+  });
+  var radio = document.querySelector('input[name="'+radioName+'"][value="'+value+'"]');
+  if (radio) {
+    var accent = ROLES[value] ? ROLES[value].accent : '#8A8680';
+    radio.nextElementSibling.style.background  = accent + '18';
+    radio.nextElementSibling.style.borderColor = accent + '60';
+    radio.nextElementSibling.style.color       = accent;
+  }
+}
+document.querySelectorAll('input[name="add-role"]').forEach(function(r){
+  r.addEventListener('change', function(){ applyRoleStyle('add-role', r.value); });
+});
+
+/* ── Edit Modal ── */
+var editingId = null;
+var _editOriginalRole = null; // captures role before edit, for correction logging
+
+function openEdit(id) {
+  var item = ITEMS.find(function(i){ return i.id === id; });
+  if (!item) return;
+  editingId = id;
+  _editOriginalRole = item.role; // snapshot before any changes
+
+  document.getElementById('edit-text').value = item.title;
+  document.getElementById('edit-due').value  = item.dueDate || '';
+
+  // Set role radio
+  var roleRadio = document.querySelector('input[name="edit-role"][value="'+item.role+'"]');
+  if (roleRadio) {
+    roleRadio.checked = true;
+    // highlight the selected label
+    var accent = ROLES[item.role] ? ROLES[item.role].accent : '#8A8680';
+    roleRadio.nextElementSibling.style.background   = accent + '18';
+    roleRadio.nextElementSibling.style.borderColor  = accent + '60';
+    roleRadio.nextElementSibling.style.color        = accent;
+  }
+
+  // Set priority radio
+  var prioRadio = document.querySelector('input[name="edit-prio"][value="'+item.priority+'"]');
+  if (prioRadio) prioRadio.checked = true;
+
+  document.getElementById('edit-overlay').classList.add('open');
+  setTimeout(function(){ document.getElementById('edit-text').focus(); }, 80);
+}
+
+function closeEdit() {
+  document.getElementById('edit-overlay').classList.remove('open');
+  editingId = null;
+  // Reset role label styles
+  document.querySelectorAll('.role-opt label').forEach(function(l){
+    l.style.background  = '';
+    l.style.borderColor = '';
+    l.style.color       = '';
+  });
+}
+
+function saveEdit() {
+  if (!editingId) return;
+  var item = ITEMS.find(function(i){ return i.id === editingId; });
+  if (!item) return;
+
+  var newTitle = document.getElementById('edit-text').value.trim();
+  var newRole  = document.querySelector('input[name="edit-role"]:checked');
+  var newPrio  = document.querySelector('input[name="edit-prio"]:checked');
+  var newDue   = document.getElementById('edit-due').value || null;
+
+  if (newTitle) item.title    = newTitle;
+  if (newPrio)  item.priority = newPrio.value;
+  item.dueDate = newDue;
+
+  // Log correction if role changed, then apply it
+  if (newRole && newRole.value !== _editOriginalRole) {
+    logCorrection(item.title, _editOriginalRole, newRole.value);
+    item.role = newRole.value;
+  }
+
+  // If user-added, persist the update
+  if (item.id.indexOf('u') === 0) saveUserItems();
+
+  closeEdit();
+  render();
+}
+
+function deleteTask() {
+  if (!editingId) return;
+  ITEMS = ITEMS.filter(function(i){ return i.id !== editingId; });
+  // If user-added, update persisted list
+  saveUserItems();
+  closeEdit();
+  render();
+}
+
+// Wire up role radio hover styling
+document.querySelectorAll('input[name="edit-role"]').forEach(function(radio) {
+  radio.addEventListener('change', function() {
+    document.querySelectorAll('.role-opt label').forEach(function(l){
+      l.style.background  = '';
+      l.style.borderColor = '';
+      l.style.color       = '';
+    });
+    var accent = ROLES[radio.value] ? ROLES[radio.value].accent : '#8A8680';
+    radio.nextElementSibling.style.background  = accent + '18';
+    radio.nextElementSibling.style.borderColor = accent + '60';
+    radio.nextElementSibling.style.color       = accent;
+  });
+});
+
+document.getElementById('edit-overlay').addEventListener('click', function(e){ if(e.target===this) closeEdit(); });
+document.getElementById('edit-cancel').addEventListener('click', closeEdit);
+document.getElementById('edit-save').addEventListener('click', saveEdit);
+document.getElementById('edit-delete').addEventListener('click', deleteTask);
+document.getElementById('edit-text').addEventListener('keydown', function(e){
+  if (e.key==='Enter')  saveEdit();
+  if (e.key==='Escape') closeEdit();
+});
+
+/* ── Add Modal ── */
+function openModal() {
+  document.getElementById('item-text').value = '';
+  document.getElementById('item-due').value  = '';
+  document.getElementById('p-m').checked = true;
+  // Clear any role selection and styling
+  document.querySelectorAll('input[name="add-role"]').forEach(function(r){ r.checked = false; });
+  document.querySelectorAll('input[name="add-role"] + label').forEach(function(l){
+    l.style.background = ''; l.style.borderColor = ''; l.style.color = '';
+  });
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(function(){ document.getElementById('item-text').focus(); }, 80);
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function submitModal() {
+  var title    = document.getElementById('item-text').value.trim();
+  var roleEl   = document.querySelector('input[name="add-role"]:checked');
+  var priority = document.querySelector('input[name="prio"]:checked').value;
+  var due      = document.getElementById('item-due').value || null;
+
+  if (!title)  { document.getElementById('item-text').focus(); return; }
+  if (!roleEl) {
+    // Shake the role grid to prompt selection
+    var rg = document.querySelectorAll('.role-grid')[1];
+    if (rg) { rg.style.outline = '2px solid #D94040'; rg.style.borderRadius = '6px';
+      setTimeout(function(){ rg.style.outline = ''; }, 800); }
+    return;
+  }
+
+  ITEMS.push({ id:'u'+Date.now(), role:roleEl.value, title:title, priority:priority, dueDate:due });
+  saveUserItems();
+  closeModal();
+  render();
+}
+
+document.getElementById('btn-open-modal').addEventListener('click', openModal);
+document.getElementById('btn-cancel').addEventListener('click', closeModal);
+document.getElementById('btn-add').addEventListener('click', submitModal);
+document.getElementById('overlay').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+document.getElementById('item-text').addEventListener('keydown', function(e){
+  if (e.key==='Enter') submitModal();
+  if (e.key==='Escape') closeModal();
+});
+
+// On startup: restore user-added tasks, show correction badge if any, then render
+loadUserItems();
+renderCorrectionBadge();
+render();
+</script>
+</body>
+</html>
